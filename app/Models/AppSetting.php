@@ -32,7 +32,13 @@ class AppSetting extends Model
     {
         $path = static::getValue('app_logo');
 
-        return $path ? asset('storage/'.ltrim($path, '/')) : null;
+        if ($path) {
+            return asset('storage/'.ltrim($path, '/'));
+        }
+
+        return is_file(public_path('images/logo-simrt.png'))
+            ? asset('images/logo-simrt.png')
+            : null;
     }
 
     public static function loginWallpaperUrl(): ?string
