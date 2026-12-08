@@ -1,0 +1,149 @@
+
+NAMA :WESA HANDIKA
+================================================================================
+DOKUMENTASI PROSES PENGERJAAN APLIKASI SIM-RT DENGAN AI
+================================================================================
+
+Nama Peserta    : Wesa Handika
+Email           : wesa.handika59@gmail.com
+No. HP / WA     : 087766562197
+GitHub          : https://github.com/wesahandika/sim-rt
+Uji Kompetensi  : Staff AI Programmer — RSUD Cengkareng (Pilihan A: TES AI)
+
+Nama Aplikasi   : SIM-RT (Sistem Informasi Manajemen Rumah Tangga)
+Target Pengguna : Bagian Rumah Tangga (RT) & Petugas Ruangan Rumah Sakit
+Tech Stack      : Laravel 13 (PHP 8.3), MySQL, Bootstrap 5, DataTables,
+                  Chart.js, SweetAlert2
+Pendekatan      : Siklus SDLC (Planning, Analisis, Desain, Coding, Testing,
+                  Deploy & Maintenance)
+Tools AI        : Google Antigravity (AI Coding Agent - Gemini)
+
+--------------------------------------------------------------------------------
+1. PLANNING (PERENCANAAN)
+--------------------------------------------------------------------------------
+- Mengidentifikasi dua masalah operasional utama di Bagian Rumah Tangga RS:
+  (1) Pencatatan inventaris manual terpisah (foto -> Google Drive -> Spreadsheet),
+  (2) Permintaan barang dan laporan kerusakan ruangan yang belum terdokumentasi
+      terpusat dan tidak tersinkron ke stok/kondisi inventaris.
+- Menetapkan arsitektur solusi berbasis web responsif (mobile & desktop) dengan
+  pemisahan 3 tingkat hak akses (Super Admin, Admin Bagian RT, Petugas Ruangan).
+- Menyiapkan lingkungan Laragon (PHP 8.3.28, Composer, MySQL `sim_rt`, Apache
+  VirtualHost port 8080) dan struktur proyek Laravel.
+
+--------------------------------------------------------------------------------
+2. ANALISIS KEBUTUHAN
+--------------------------------------------------------------------------------
+- Memetakan alur kerja sinkron antar peran:
+  a. Petugas Ruangan:
+     - Masuk ke Beranda pribadi dengan notifikasi otomatis update status.
+     - Membuat pengajuan (Permintaan Barang Baru / Aduan Barang Rusak) baik
+       memilih dari katalog inventaris maupun ketik manual, disertai foto bukti
+       kamera HP.
+     - Mengedit/menghapus pengajuan sendiri selama berstatus `Menunggu`, membaca
+       Catatan Admin RT, mengonfirmasi penerimaan (`Konfirmasi Diterima`), dan
+       mengganti password pribadi secara mandiri.
+  b. Admin Bagian RT:
+     - Dashboard Command Center (KPI inventaris & tiket, grafik Chart.js, filter
+       Tahun/Triwulan/Bulan, Mode TV, monitoring per ruangan, serta 5 pengajuan
+       terbaru menunggu tindakan).
+     - Menu Pengajuan Masuk (badge counter `Menunggu`) dengan 3 aksi kontrol:
+       * Setujui (`Disetujui`): input Jumlah Disetujui & Catatan Admin. Otomatis
+         mengurangi stok inventaris (dengan validasi anti-minus) untuk jenis
+         Permintaan Barang, atau otomatis mengubah kondisi barang menjadi
+         `Perlu Perbaikan` untuk jenis Aduan Barang Rusak.
+       * Tolak (`Ditolak`): wajib mengisi alasan penolakan pada Catatan Admin.
+       * Selesai (`Selesai`): menandai serah terima/perbaikan tuntas serta
+         mengembalikan kondisi barang aduan rusak menjadi `Baik` (atau sesuai
+         hasil perbaikan), sekaligus melindungi arsip tiket yang sudah diproses.
+     - Semua pengguna juga dapat mengelola foto profil, kontak, dan password
+       pribadi secara mandiri melalui modal Profil & Foto Saya.
+     - Kendali penuh Master Inventaris, Master Kategori, Kelola Pengguna (tambah
+       akun, jabatan/role dinamis, reset password ke `12345`), dan Ekspor Excel
+       (`.xlsx`) / CSV terfilter untuk inventaris maupun riwayat pengajuan.
+  c. Super Admin (Owner):
+     - Kendali penuh + akses eksklusif Ganti Logo, Nama Instansi, & Wallpaper
+       Login tanpa koding, serta tersembunyi sepenuhnya dari akun Admin.
+
+--------------------------------------------------------------------------------
+3. DESAIN SISTEM & DATABASE
+--------------------------------------------------------------------------------
+- Struktur Tabel MySQL (`sim_rt`):
+  1. `users`: autentikasi multi-user, role, jabatan, no_hp, is_active.
+  2. `barangs`: kode_barang unik otomatis, nama, kategori, jumlah/stok, satuan,
+     lokasi_ruangan, kondisi, tanggal_catat, catatan, foto_barang, user_id,
+     updated_by.
+  3. `pengajuans`: kode_tiket unik (`REQ-`/`ADU-`), user_id (pemohon), barang_id
+     (nullable FK barangs), jenis_pengajuan, nama_barang, jumlah,
+     jumlah_disetujui, satuan, lokasi_ruangan, tanggal_pengajuan, keterangan,
+     foto_bukti, status (`Menunggu`/`Disetujui`/`Ditolak`/`Selesai`),
+     catatan_admin, processed_by, processed_at, confirmed_at, is_read_by_user.
+  4. `kategoris`, `jabatans`, `roles`, `app_settings`: master data dinamis &
+     pengaturan logo/wallpaper tanpa ubah kode.
+- Desain UI/UX Bootstrap 5:
+  - Halaman login modern bertema biru langit & foto gedung RSUD Cengkareng,
+    dilengkapi tombol **Akses Cepat Demo (1 Klik)** khusus lingkungan demo/lokal
+    (otomatis nonaktif di mode production) agar sangat mudah diuji.
+  - **Panduan Cepat 30 Detik** yang muncul otomatis sekali pada login pertama
+    sesuai peran (Admin RT / Petugas) agar langsung bisa dipakai tanpa panduan panjang.
+  - **Label Aset QR Code + Scanner QR Kamera HP** (beserta fallback ketik kode
+    barang) untuk mempercepat pengecekan aset langsung di ruangan.
+  - Sidebar kiri bernuansa biru langit yang dapat disembunyikan di desktop,
+    jam WIB live, badge notifikasi, Mode Terang & Mode Langit, Filter Tahun
+    Otomatis (muncul otomatis saat berganti tahun), DataTables, SweetAlert2,
+    serta Mobile Bottom Navigation Bar untuk pengguna HP.
+
+--------------------------------------------------------------------------------
+4. CODING & KEAMANAN (IMPLEMENTASI)
+--------------------------------------------------------------------------------
+- Implementasi modular pada Controller (`AuthController`, `DashboardController`,
+  `BarangController`, `PengajuanController`, `KategoriController`,
+  `UserController`, `JabatanController`, `RoleController`, `ProfileController`,
+  `AppSettingController`) dan Service Exporter (`BarangExcelExporter`,
+  `PengajuanExcelExporter`) menghasilkan `.xlsx` native fit-to-1-page-wide.
+- Penguatan Keamanan (Security Hardening):
+  * Anti SQL Injection (100% Eloquent ORM terparameter) & Anti XSS.
+  * Transaksi atomik (`DB::transaction` + `lockForUpdate`) pada approval
+    pengajuan untuk mencegah race condition & stok minus.
+  * Proteksi anti-IDOR pada detail/edit/hapus/konfirmasi pengajuan.
+  * Auto-logout otomatis setelah 30 menit tidak aktif (server middleware
+    `EnforceSessionTimeout` + client idle timer + `SESSION_LIFETIME=30`).
+  * Anti brute-force login (`RateLimiter` maks. 5x gagal/menit).
+  * HTTP Security Headers (`X-Frame-Options`, `X-Content-Type-Options`,
+    `Permissions-Policy`) dan `Route::fallback` yang memutus sesi bila ada
+    percobaan akses URL halaman tidak sah (`/admin`, `/wp-admin`, dll.).
+
+--------------------------------------------------------------------------------
+5. TESTING (PENGUJIAN)
+--------------------------------------------------------------------------------
+- Pengujian otomatis menyeluruh menggunakan PHPUnit (`php artisan test`):
+  * Autentikasi, rate limiting, auto-logout 30 menit, security headers, dan
+    fallback URL probing.
+  * Pemisahan ketat 3-level RBAC (Petugas tidak bisa mengakses Master Inventaris
+    maupun menu Admin; Super Admin tersembunyi dari Admin).
+  * CRUD Master Inventaris, Master Kategori, Jabatan, Role, Logo, Wallpaper,
+    dan endpoint Lookup QR Code Barang (beserta proteksi RBAC).
+  * Alur lengkap Pengajuan & Approval: buat/edit/hapus pengajuan oleh Petugas,
+    notifikasi pembaruan status, konfirmasi diterima, approval dengan
+    pengurangan stok otomatis + pencegahan stok minus, aduan rusak otomatis
+    mengubah kondisi barang menjadi `Perlu Perbaikan`, penolakan wajib catatan,
+    dan ekspor CSV/Excel `.xlsx` terfilter.
+
+--------------------------------------------------------------------------------
+6. DEPLOY & MAINTENANCE
+--------------------------------------------------------------------------------
+- Database `sim_rt` dikonfigurasi sinkron pada `.env` dan `.env.example`,
+  dilengkapi `DatabaseSeeder` lengkap (akun demo, master data, 10 barang + foto
+  PNG valid via PHP GD, serta 5 contoh tiket pengajuan siap demo).
+- Aplikasi siap dijalankan langsung baik via Laragon VirtualHost maupun
+  `php artisan serve`, lengkap dengan panduan instalasi pada `README.md`.
+
+--------------------------------------------------------------------------------
+PERAN TOOLS AI DALAM PENGERJAAN
+--------------------------------------------------------------------------------
+AI (Google Antigravity) dimanfaatkan secara iteratif mengikuti tahapan SDLC
+untuk merancang skema relasional MySQL, membangun backend Laravel 13 (PHP 8.3),
+antarmuka responsif Bootstrap 5 + Chart.js + DataTables, exporter Excel native,
+lapisan keamanan aplikasi, automated Feature Tests, serta dokumentasi. Setiap
+alur bisnis RSUD, pembagian hak akses, dan hasil uji diverifikasi langsung agar
+aplikasi siap digunakan dan mudah didemokan.
+================================================================================
